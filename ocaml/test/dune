@@ -1,0 +1,3 @@
+(test
+ (name llvm_ir_test)
+ (libraries llvm_ir))
