@@ -1,0 +1,4 @@
+(library
+ (name llvm_ir)
+ (wrapped false)
+ (modules llvm_ir))
