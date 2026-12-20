@@ -1,0 +1,71 @@
+name: CI and release
+
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install Ada, OCaml, and LLVM toolchains
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gnat ocaml-nox ocaml-dune llvm-18-dev
+      - name: Test LLVM IR Rust parser
+        run: |
+          cargo fmt --manifest-path rust/Cargo.toml -- --check
+          cargo test --locked --manifest-path rust/Cargo.toml
+      - name: Test Honey Penguin
+        run: |
+          cargo fmt --manifest-path honey-penguin/Cargo.toml -- --check
+          cargo test --locked --manifest-path honey-penguin/Cargo.toml
+      - name: Test OCaml parser
+        run: dune runtest --root ocaml
+      - name: Test Ada parser
+        run: |
+          mkdir -p "$RUNNER_TEMP/ada-build"
+          gnatmake -gnata -Iada -D "$RUNNER_TEMP/ada-build" \
+            -o "$RUNNER_TEMP/ada-build/test_llvm_ir" ada/test_llvm_ir.adb
+          "$RUNNER_TEMP/ada-build/test_llvm_ir"
+      - name: Build and verify LLVM wrappers
+        run: |
+          sh llvm-wrapper/build.sh "$RUNNER_TEMP/llvm-wrapper"
+          LLVM_WRAPPER_WORKERS="$RUNNER_TEMP/llvm-wrapper" python3 llvm-wrapper/test_wrapper.py
+
+  release:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Build Honey Penguin
+        run: |
+          cargo build --locked --release --manifest-path honey-penguin/Cargo.toml
+          mkdir dist
+          tar -czf dist/honey-penguin-linux-x86_64.tar.gz \
+            -C honey-penguin/target/release honey-penguin
+          cd dist
+          sha256sum honey-penguin-linux-x86_64.tar.gz > SHA256SUMS
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" --verify-tag --title "$TAG" \
+            --notes "Linux x86_64 Honey Penguin prototype. See the repository documentation for security limitations." \
+            dist/honey-penguin-linux-x86_64.tar.gz dist/SHA256SUMS
