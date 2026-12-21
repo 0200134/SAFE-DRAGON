@@ -53,7 +53,9 @@ for setup, usage, and the important isolation and coverage limitations.
 ## CI and release
 
 GitHub Actions checks formatting and runs Rust, OCaml, and Ada tests on pushes
-and pull requests. A push of a `v*` tag also publishes a Linux x86_64 Honey
+and pull requests. Checkout initializes a SHA-256 Git repository and verifies
+the exact event revision before running tests or building a release.
+A push of a `v*` tag also publishes a Linux x86_64 Honey
 Penguin archive and SHA-256 checksum to a GitHub Release, after tests succeed.
 The release is not signed or attested and does not deploy to a server. Restrict
 who can create release tags and review the release before distributing it.
