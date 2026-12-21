@@ -49,14 +49,23 @@ int main(int argc, char **argv) {
                 listener.bind(("127.0.0.1", 0))
                 listener.listen()
                 port = listener.getsockname()[1]
-                result = sandbox.run(
-                    binary,
-                    [str(secret), str(destination), str(port)],
-                    b"",
-                    timeout=5,
-                    limits=validate.limit_resources,
-                )
-            self.assertEqual(result.returncode, 0)
+                run_process = subprocess.run
+
+                def capture_diagnostics(*args, **kwargs):
+                    kwargs["stderr"] = subprocess.PIPE
+                    return run_process(*args, **kwargs)
+
+                with mock.patch.object(sandbox.subprocess, "run", capture_diagnostics):
+                    result = sandbox.run(
+                        binary,
+                        [str(secret), str(destination), str(port)],
+                        b"",
+                        timeout=5,
+                        limits=validate.limit_resources,
+                    )
+            self.assertEqual(
+                result.returncode, 0, result.stderr.decode(errors="replace")
+            )
             self.assertFalse(destination.exists())
             self.assertEqual(secret.read_text(encoding="utf-8"), "test data")
 
