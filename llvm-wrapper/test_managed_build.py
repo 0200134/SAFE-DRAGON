@@ -49,6 +49,34 @@ class ManagedBuildTests(unittest.TestCase):
         subprocess.run(["cc", str(harness), str(self.output), "-o", str(program)], check=True)
         subprocess.run([str(program)], check=True)
 
+    def test_managed_output_matches_direct_llvm_execution(self):
+        direct_output = self.directory / "direct.o"
+        subprocess.run(
+            [str(LLC), "-filetype=obj", "-o", str(direct_output), str(self.source)],
+            check=True,
+            timeout=30,
+        )
+        self.assertEqual(self.cli().returncode, 0)
+
+        harness = self.directory / "harness.c"
+        harness.write_text(
+            "extern int answer(void); int main(void) { return answer(); }\n",
+            encoding="utf-8",
+        )
+        managed_program = self.directory / "managed-program"
+        direct_program = self.directory / "direct-program"
+        subprocess.run(
+            ["cc", str(harness), str(self.output), "-o", str(managed_program)],
+            check=True,
+        )
+        subprocess.run(
+            ["cc", str(harness), str(direct_output), "-o", str(direct_program)],
+            check=True,
+        )
+        managed = subprocess.run([str(managed_program)], check=False)
+        direct = subprocess.run([str(direct_program)], check=False)
+        self.assertEqual(managed.returncode, direct.returncode)
+
     def test_invalid_module_and_missing_worker_do_not_publish(self):
         self.source.write_bytes(INVALID)
         self.assertNotEqual(self.cli().returncode, 0)
