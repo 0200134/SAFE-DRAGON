@@ -20,7 +20,7 @@ jobs:
       - name: Install Ada, OCaml, and LLVM toolchains
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends gnat ocaml-nox ocaml-dune llvm-18-dev
+          sudo apt-get install -y --no-install-recommends bubblewrap gnat ocaml-nox ocaml-dune llvm-18 llvm-18-dev
       - name: Test LLVM IR Rust parser
         run: |
           cargo fmt --manifest-path rust/Cargo.toml -- --check
@@ -40,7 +40,9 @@ jobs:
       - name: Build and verify LLVM wrappers
         run: |
           sh llvm-wrapper/build.sh "$RUNNER_TEMP/llvm-wrapper"
+          python3 llvm-wrapper/test_sandbox.py
           LLVM_WRAPPER_WORKERS="$RUNNER_TEMP/llvm-wrapper" python3 llvm-wrapper/test_wrapper.py
+          LLVM_WRAPPER_WORKERS="$RUNNER_TEMP/llvm-wrapper" python3 llvm-wrapper/test_managed_build.py
 
   release:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')

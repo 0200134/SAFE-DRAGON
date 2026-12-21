@@ -45,9 +45,10 @@ limitations.
 `llvm-wrapper/` provides Ada, Rust, and OCaml worker programs that call a
 shared C bridge to LLVM 18's official C API for parsing and module verification.
 The managed validator invokes those workers and the independent Rust subset
-parser in separate, resource-limited processes and rejects the input if any
-worker fails. See [`llvm-wrapper/README.md`](llvm-wrapper/README.md) for setup,
-usage, and the important isolation and coverage limitations.
+parser in separate, resource-limited bubblewrap sandboxes and rejects the input
+if any worker fails. The opt-in managed build validates the same IR bytes before
+generating a native object. See [`llvm-wrapper/README.md`](llvm-wrapper/README.md)
+for setup, usage, and the important isolation and coverage limitations.
 
 ## CI and release
 
