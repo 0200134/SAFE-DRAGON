@@ -15,8 +15,14 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        env:
+          GIT_DEFAULT_HASH: sha256
         with:
           persist-credentials: false
+      - name: Verify checkout object format and revision
+        run: |
+          test "$(git rev-parse --show-object-format)" = sha256
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
       - name: Install Ada, OCaml, and LLVM toolchains
         run: |
           sudo apt-get update
@@ -53,8 +59,14 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        env:
+          GIT_DEFAULT_HASH: sha256
         with:
           persist-credentials: false
+      - name: Verify checkout object format and revision
+        run: |
+          test "$(git rev-parse --show-object-format)" = sha256
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
       - name: Build Honey Penguin
         run: |
           cargo build --locked --release --manifest-path honey-penguin/Cargo.toml
