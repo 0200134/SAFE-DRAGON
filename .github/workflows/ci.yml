@@ -46,7 +46,15 @@ jobs:
       - name: Build and verify LLVM wrappers
         run: |
           sh llvm-wrapper/build.sh "$RUNNER_TEMP/llvm-wrapper"
-          python3 llvm-wrapper/test_sandbox.py
+          if ! python3 llvm-wrapper/test_sandbox.py; then
+            echo "Inspecting loopback setup in a fresh user and network namespace"
+            unshare --user --map-root-user --net sh -c '
+              ip -4 addr show dev lo
+              ip addr add 127.0.0.1/8 dev lo
+              ip link set dev lo up
+            ' || echo "Namespace loopback diagnostic failed"
+            exit 1
+          fi
           LLVM_WRAPPER_WORKERS="$RUNNER_TEMP/llvm-wrapper" python3 llvm-wrapper/test_wrapper.py
           LLVM_WRAPPER_WORKERS="$RUNNER_TEMP/llvm-wrapper" python3 llvm-wrapper/test_managed_build.py
 
