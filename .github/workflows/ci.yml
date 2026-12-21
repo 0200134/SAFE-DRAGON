@@ -47,8 +47,13 @@ jobs:
         run: |
           sh llvm-wrapper/build.sh "$RUNNER_TEMP/llvm-wrapper"
           if ! python3 llvm-wrapper/test_sandbox.py; then
+            echo "AppArmor user namespace restriction:"
+            cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns || true
+            echo "Current AppArmor profile:"
+            cat /proc/self/attr/current || true
             echo "Inspecting loopback setup in a fresh user and network namespace"
             unshare --user --map-root-user --net sh -c '
+              set -e
               ip -4 addr show dev lo
               ip addr add 127.0.0.1/8 dev lo
               ip link set dev lo up
